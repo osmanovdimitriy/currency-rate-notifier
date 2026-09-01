@@ -1,0 +1,7 @@
+aiogram
+aiohttp
+beautifulsoup4
+requests
+matplotlib
+pandas
+python-dotenv
