@@ -116,8 +116,49 @@ async def main():
     bot = Bot(token=TOKEN, session=session)
 
     print("Бот запущен и ждёт команды...")
+    # В функции main() после создания bot:
+    await asyncio.gather(
+        dp.start_polling(bot),
+        start_web_server()
+    )
     try:
         await dp.start_polling(bot)
+    finally:
+        await session.close()
+
+# ========== ДОБАВЛЯЕМ ВЕБ-СЕРВЕР ДЛЯ HEALTH-CHECK ==========
+from aiohttp import web
+
+async def health_check(request):
+    return web.Response(text="OK", status=200)
+
+async def start_web_server():
+    app = web.Application()
+    app.router.add_get('/', health_check)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    port = int(os.environ.get("PORT", 8080))
+    site = web.TCPSite(runner, '0.0.0.0', port)
+    await site.start()
+    print(f"🌐 Health-check сервер запущен на порту {port}")
+
+async def main():
+    init_db()
+
+    ssl_context = ssl.create_default_context()
+    ssl_context.check_hostname = False
+    ssl_context.verify_mode = ssl.CERT_NONE
+    connector = aiohttp.TCPConnector(ssl=ssl_context)
+    session = AiohttpSession()
+    session._connector = connector
+    bot = Bot(token=TOKEN, session=session)
+
+    print("Бот запущен и ждёт команды...")
+    try:
+        await asyncio.gather(
+            dp.start_polling(bot),
+            start_web_server()
+        )
     finally:
         await session.close()
 
